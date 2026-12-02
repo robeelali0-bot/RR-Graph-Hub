@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="RR Graph Hub — Graphic designing, printing, website designing and AI video creation.">
+  <title>RR Graph Hub | Creative Digital Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#"><span class="brand-mark">RR</span><span>RR <b>GRAPH HUB</b><small>DESIGN • PRINT • DIGITAL</small></span></a>
+  <nav id="nav"><a href="#services">Services</a><a href="#work">Our Work</a><a href="#about">About</a><a href="#contact">Contact</a><a class="nav-admin" href="admin.html">Admin</a></nav>
+  <button id="themeToggle" class="icon-btn" aria-label="Toggle theme">☾</button>
+  <button id="menuToggle" class="icon-btn mobile-menu" aria-label="Open menu">☰</button>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero-copy"><p class="eyebrow">YOUR CREATIVE DIGITAL PARTNER</p><h1>Ideas ko banayein<br><span>impactful reality.</span></h1>
+      <p class="hero-text">Professional graphic designing, printing, website designing aur AI video creation — sab ek hi jagah.</p>
+      <div class="hero-actions"><a class="btn primary" href="#contact">Order Now</a><a class="btn secondary" href="#services">Explore Services</a></div>
+      <div class="trust-line"><span>✦ Creative solutions</span><span>✦ Personal support</span><span>✦ Quality focused</span></div>
+    </div>
+    <div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-card"><div class="card-top"><span>RR</span><span>CREATIVE STUDIO</span></div><div class="hero-symbol">✳</div><div class="hero-card-bottom"><strong>CREATE.</strong><strong>DESIGN.</strong><strong>GROW.</strong></div></div><div class="floating-tag tag-one">✦ Graphic Design</div><div class="floating-tag tag-two">▶ AI Video</div></div>
+  </section>
+  <section class="section" id="services"><div class="section-heading"><p class="eyebrow">WHAT WE DO</p><h2>Our <span>Services</span></h2><p>Apne business ya idea ke liye right creative solution choose karein.</p></div>
+    <div class="service-grid" id="serviceGrid">
+      <article class="service-card"><div class="service-icon">✎</div><h3>Graphic Designing & Printing</h3><p>Logos, social media posts, flyers, business cards, banners aur print-ready designs.</p><a href="#contact" class="text-link" data-service="Graphic Designing & Printing">Order this service ↗</a></article>
+      <article class="service-card"><div class="service-icon">⌘</div><h3>Website Designing</h3><p>Modern, responsive business websites and landing pages jo mobile aur desktop dono par achi lagen.</p><a href="#contact" class="text-link" data-service="Website Designing">Order this service ↗</a></article>
+      <article class="service-card"><div class="service-icon">▶</div><h3>AI Video Creation</h3><p>AI-assisted promotional videos, reels, product visuals aur creative video content.</p><a href="#contact" class="text-link" data-service="AI Video Creation">Order this service ↗</a></article>
+    </div>
+  </section>
+  <section class="section work-section" id="work"><div class="section-heading"><p class="eyebrow">SELECTED WORK</p><h2>Creative work, <span>clear impact.</span></h2><p>Yahan portfolio items admin panel se add kiye ja sakte hain.</p></div><div id="portfolioGrid" class="portfolio-grid"><div class="portfolio-placeholder"><span>✳</span><p>Your next project can be featured here.</p></div></div></section>
+  <section class="about-band" id="about"><div><p class="eyebrow">ABOUT RR GRAPH HUB</p><h2>Design that helps<br>your ideas stand out.</h2></div><p>RR Graph Hub creative design aur digital services provide karta hai. Hamara focus clear communication, useful design aur customer satisfaction par hai.</p></section>
+  <section class="section contact-section" id="contact"><div class="section-heading"><p class="eyebrow">LET'S WORK TOGETHER</p><h2>Start your <span>project.</span></h2><p>Details submit karein. Aapka order record hoga aur WhatsApp par message bhi ready ho jayega.</p></div>
+    <form id="orderForm" class="order-form">
+      <label>Your name<input name="customer_name" required maxlength="100" placeholder="Full name"></label>
+      <label>WhatsApp / Phone<input name="phone" required maxlength="30" placeholder="03XX-XXXXXXX"></label>
+      <label>Service<select name="service" id="serviceSelect" required><option value="">Select a service</option><option>Graphic Designing & Printing</option><option>Website Designing</option><option>AI Video Creation</option></select></label>
+      <label>Budget (optional)<input name="budget" maxlength="50" placeholder="e.g. Rs. 5,000"></label>
+      <label class="full">Project details<textarea name="details" required rows="5" maxlength="2000" placeholder="Tell us what you need..."></textarea></label>
+      <button class="btn primary full" type="submit">Submit Order & Continue to WhatsApp</button><p id="formStatus" class="form-status full" role="status"></p>
+    </form>
+    <div class="contact-links"><a href="https://wa.me/923197665563" target="_blank" rel="noopener">WhatsApp Orders: 0319-7665563</a><a href="tel:03056968295">Phone: 0305-6968295</a><a href="mailto:robeelali0@gmail.com">robeelali0@gmail.com</a></div>
+  </section>
+</main>
+<footer><a class="brand footer-brand" href="#"><span class="brand-mark">RR</span><span>RR <b>GRAPH HUB</b><small>DESIGN • PRINT • DIGITAL</small></span></a><p>© <span id="year"></span> RR Graph Hub. All rights reserved.</p><div class="socials"><a href="https://youtube.com/@vlogverse-ai?si=KXK3d2gSlofqp27d" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@ai.master6299" target="_blank" rel="noopener">TikTok</a></div></footer>
+<a class="whatsapp-float" href="https://wa.me/923197665563" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">☏</a>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js"></script>
+</body></html>

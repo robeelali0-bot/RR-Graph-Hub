@@ -1,0 +1,25 @@
+(() => {
+ const cfg=window.RR_CONFIG||{}, ready=window.supabase&&cfg.SUPABASE_URL?.startsWith("https://")&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_ANON_KEY.startsWith("YOUR_");
+ const db=ready?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
+ const $=s=>document.querySelector(s), login=$("#loginPanel"), dash=$("#dashboard");
+ if(!db){$("#loginStatus").textContent="Connect Supabase first: add your project URL and anon key in config.js.";$("#loginForm").addEventListener("submit",e=>e.preventDefault());return;}
+ const status=(s)=>$("#loginStatus").textContent=s;
+ async function check(){const {data}=await db.auth.getSession();if(data.session){login.hidden=true;dash.hidden=false;loadOrders();loadPortfolio();}else{login.hidden=false;dash.hidden=true;}}
+ $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();status("Signing in…");const {error}=await db.auth.signInWithPassword({email:$("#email").value,password:$("#password").value});status(error?error.message:"");if(!error)check();});
+ $("#resetPassword").addEventListener("click",async()=>{const email=$("#email").value;if(!email){status("Enter your admin email first.");return;}const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/admin.html"});status(error?"Reset error: "+error.message:"Password reset email requested. Check your inbox.");});
+ $("#logout").addEventListener("click",async()=>{await db.auth.signOut();check();});
+ document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));$("#ordersTab").hidden=b.dataset.tab!=="orders";$("#portfolioTab").hidden=b.dataset.tab!=="portfolio";}));
+ $("#refreshOrders").addEventListener("click",loadOrders);
+ async function loadOrders(){
+  const {data,error}=await db.from("orders").select("*").order("created_at",{ascending:false}).limit(100);
+  if(error){$("#ordersList").textContent="Could not load orders: "+error.message;return;}
+  if(!data.length){$("#ordersList").textContent="No orders yet.";return;}
+  $("#ordersList").innerHTML=`<table class="orders-table"><thead><tr><th>Date</th><th>Customer</th><th>Contact</th><th>Service / Details</th><th>Status</th></tr></thead><tbody>${data.map(o=>`<tr><td>${esc(new Date(o.created_at).toLocaleString())}</td><td>${esc(o.customer_name)}</td><td>${esc(o.phone)}</td><td><b>${esc(o.service)}</b><br>${esc(o.details)}<br><small>${esc(o.budget||"")}</small></td><td><select data-id="${esc(o.id)}"><option ${o.status==="pending"?"selected":""}>pending</option><option ${o.status==="in_progress"?"selected":""} value="in_progress">in progress</option><option ${o.status==="completed"?"selected":""}>completed</option><option ${o.status==="cancelled"?"selected":""}>cancelled</option></select></td></tr>`).join("")}</tbody></table>`;
+  $("#ordersList").querySelectorAll("select").forEach(sel=>sel.addEventListener("change",async()=>{const {error}=await db.from("orders").update({status:sel.value}).eq("id",sel.dataset.id);if(error)alert("Status update failed: "+error.message);}));
+ }
+ async function loadPortfolio(){const {data,error}=await db.from("portfolio").select("*").order("created_at",{ascending:false});if(error){$("#portfolioAdminList").textContent=error.message;return;}$("#portfolioAdminList").innerHTML=data.map(p=>`<div class="admin-portfolio-item"><span>${esc(p.title)} — ${p.is_published?"Published":"Hidden"}</span><button class="danger" data-delete="${esc(p.id)}">Delete</button></div>`).join("")||"No portfolio items yet.";$("#portfolioAdminList").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",async()=>{if(!confirm("Delete this portfolio item?"))return;const {error}=await db.from("portfolio").delete().eq("id",b.dataset.delete);if(error)alert(error.message);else loadPortfolio();}));}
+ $("#portfolioForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),file=f.get("image");let image_url=null;$("#portfolioStatus").textContent="Saving…";if(file&&file.size){const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"");const path=`${crypto.randomUUID()}.${ext}`;const {error:upErr}=await db.storage.from("portfolio").upload(path,file,{upsert:false});if(upErr){$("#portfolioStatus").textContent="Image upload failed: "+upErr.message;return;}image_url=db.storage.from("portfolio").getPublicUrl(path).data.publicUrl;}
+ const {error}=await db.from("portfolio").insert({title:f.get("title"),description:f.get("description"),image_url,is_published:f.get("published")==="on"});$("#portfolioStatus").textContent=error?"Save failed: "+error.message:"Portfolio item added.";if(!error){e.currentTarget.reset();loadPortfolio();}});
+ function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+ check();
+})();
