@@ -1,59 +1,150 @@
 ```javascript
 (() => {
-  const $ = (s) => document.querySelector(s);
+  "use strict";
 
-  // Current year
-  $("#year").textContent = new Date().getFullYear();
+  // ==============================
+  // RR GRAPH HUB - MAIN JAVASCRIPT
+  // ==============================
 
-  // Dark / Light Theme
-  const savedTheme = localStorage.getItem("rr-theme") || "dark";
+  const $ = (selector) => document.querySelector(selector);
+
+  // Check important HTML elements
+  const orderForm = $("#orderForm");
+  const status = $("#formStatus");
+
+  // ==============================
+  // CURRENT YEAR
+  // ==============================
+
+  const yearElement = $("#year");
+
+  if (yearElement) {
+    yearElement.textContent = new Date().getFullYear();
+  }
+
+  // ==============================
+  // DARK / LIGHT THEME
+  // ==============================
+
+  const themeButton = $("#themeToggle");
+
+  let savedTheme = "dark";
+
+  try {
+    savedTheme = localStorage.getItem("rr-theme") || "dark";
+  } catch (error) {
+    console.warn("Theme storage unavailable:", error);
+  }
+
   document.documentElement.dataset.theme = savedTheme;
 
-  $("#themeToggle").textContent = savedTheme === "dark" ? "☼" : "☾";
+  if (themeButton) {
+    themeButton.textContent = savedTheme === "dark" ? "☼" : "☾";
 
-  $("#themeToggle").addEventListener("click", () => {
-    const next =
-      document.documentElement.dataset.theme === "dark"
-        ? "light"
-        : "dark";
+    themeButton.addEventListener("click", () => {
+      const nextTheme =
+        document.documentElement.dataset.theme === "dark"
+          ? "light"
+          : "dark";
 
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem("rr-theme", next);
+      document.documentElement.dataset.theme = nextTheme;
 
-    $("#themeToggle").textContent = next === "dark" ? "☼" : "☾";
-  });
+      try {
+        localStorage.setItem("rr-theme", nextTheme);
+      } catch (error) {
+        console.warn("Could not save theme:", error);
+      }
 
-  // Mobile Navigation
-  $("#menuToggle").addEventListener("click", () => {
-    $("#nav").classList.toggle("open");
-  });
+      themeButton.textContent = nextTheme === "dark" ? "☼" : "☾";
+    });
+  }
 
-  // Service Selection
-  document.querySelectorAll("[data-service]").forEach((a) => {
-    a.addEventListener("click", () => {
-      $("#serviceSelect").value = a.dataset.service;
+  // ==============================
+  // MOBILE MENU
+  // ==============================
+
+  const menuButton = $("#menuToggle");
+  const navigation = $("#nav");
+
+  if (menuButton && navigation) {
+    menuButton.addEventListener("click", () => {
+      navigation.classList.toggle("open");
+    });
+
+    navigation.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        navigation.classList.remove("open");
+      });
+    });
+  }
+
+  // ==============================
+  // SERVICE SELECTION
+  // ==============================
+
+  const serviceSelect = $("#serviceSelect");
+
+  document.querySelectorAll("[data-service]").forEach((link) => {
+    link.addEventListener("click", () => {
+      if (serviceSelect) {
+        serviceSelect.value = link.dataset.service;
+      }
     });
   });
 
-  // Supabase Configuration
+  // ==============================
+  // SUPABASE CONNECTION
+  // ==============================
+
   const cfg = window.RR_CONFIG || {};
 
-  const supabaseReady =
-    window.supabase &&
-    cfg.SUPABASE_URL?.startsWith("https://") &&
-    cfg.SUPABASE_ANON_KEY &&
-    !cfg.SUPABASE_ANON_KEY.startsWith("YOUR_");
+  let db = null;
 
-  const db = supabaseReady
-    ? window.supabase.createClient(
+  if (
+    window.supabase &&
+    cfg.SUPABASE_URL &&
+    cfg.SUPABASE_URL.startsWith("https://") &&
+    cfg.SUPABASE_ANON_KEY &&
+    !cfg.SUPABASE_ANON_KEY.startsWith("YOUR_")
+  ) {
+    try {
+      db = window.supabase.createClient(
         cfg.SUPABASE_URL,
         cfg.SUPABASE_ANON_KEY
-      )
-    : null;
+      );
+    } catch (error) {
+      console.error("Supabase connection error:", error);
+    }
+  }
 
-  // Portfolio Loading
+  // ==============================
+  // HTML SECURITY
+  // ==============================
+
+  function escapeHtml(value = "") {
+    return String(value).replace(/[&<>"']/g, (character) => {
+      const entities = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      };
+
+      return entities[character];
+    });
+  }
+
+  // ==============================
+  // LOAD PORTFOLIO
+  // ==============================
+
   async function loadPortfolio() {
     if (!db) return;
+
+    const portfolioGrid = $("#portfolioGrid");
+
+    if (!portfolioGrid) return;
 
     try {
       const { data, error } = await db
@@ -62,11 +153,16 @@
         .eq("is_published", true)
         .order("created_at", { ascending: false });
 
-      if (error || !data?.length) return;
+      if (error) {
+        console.error("Portfolio error:", error);
+        return;
+      }
 
-      $("#portfolioGrid").innerHTML = data
-        .map(
-          (item) => `
+      if (!data || data.length === 0) return;
+
+      portfolioGrid.innerHTML = data
+        .map((item) => {
+          return `
             <article class="portfolio-item">
               ${
                 item.image_url
@@ -78,78 +174,92 @@
                 <p>${escapeHtml(item.description || "")}</p>
               </div>
             </article>
-          `
-        )
+          `;
+        })
         .join("");
-    } catch (error) {
-      console.error("Portfolio loading error:", error);
-    }
-  }
 
-  // HTML Security
-  function escapeHtml(s = "") {
-    return String(s).replace(/[&<>"']/g, (c) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[c]));
+    } catch (error) {
+      console.error("Portfolio loading failed:", error);
+    }
   }
 
   loadPortfolio();
 
-  // Customer Order Form
-  const orderForm = $("#orderForm");
+  // ==============================
+  // CUSTOMER ORDER SUBMISSION
+  // ==============================
 
   if (orderForm) {
-    orderForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
+    orderForm.addEventListener("submit", async (event) => {
 
-      const formElement = e.currentTarget;
-      const form = new FormData(formElement);
-      const status = $("#formStatus");
-      const submitButton = orderForm.querySelector(
+      event.preventDefault();
+
+      const formElement = event.currentTarget;
+      const formData = new FormData(formElement);
+
+      const submitButton = formElement.querySelector(
         'button[type="submit"]'
       );
 
       const order = {
-        customer_name: String(form.get("customer_name") || "").trim(),
-        phone: String(form.get("phone") || "").trim(),
-        service: String(form.get("service") || "").trim(),
-        budget: String(form.get("budget") || "").trim(),
-        details: String(form.get("details") || "").trim(),
+        customer_name: String(
+          formData.get("customer_name") || ""
+        ).trim(),
+
+        phone: String(
+          formData.get("phone") || ""
+        ).trim(),
+
+        service: String(
+          formData.get("service") || ""
+        ).trim(),
+
+        budget: String(
+          formData.get("budget") || ""
+        ).trim(),
+
+        details: String(
+          formData.get("details") || ""
+        ).trim(),
+
         status: "pending"
       };
 
-      // Required Fields Validation
+      // Validate form
       if (
         !order.customer_name ||
         !order.phone ||
         !order.service ||
         !order.details
       ) {
-        status.textContent = "Please complete all required fields.";
+        if (status) {
+          status.textContent =
+            "Please complete all required fields.";
+        }
+
         return;
       }
 
-      // Disable Button
+      // Disable button
       if (submitButton) {
         submitButton.disabled = true;
         submitButton.textContent = "Submitting...";
       }
 
-      status.textContent = "Saving your order...";
+      if (status) {
+        status.textContent = "Please wait, saving your order...";
+      }
 
       try {
-        // Check Database Connection
+
+        // Check database
         if (!db) {
-          status.textContent =
-            "Database not connected. Please contact us on WhatsApp.";
-          return;
+          throw new Error(
+            "Database is not connected. Please contact us on WhatsApp."
+          );
         }
 
-        // Save Order in Supabase
+        // Insert order into Supabase
         const { data, error } = await db
           .from("orders")
           .insert(order)
@@ -157,53 +267,69 @@
           .single();
 
         if (error) {
-          console.error("Order Error:", error);
+          console.error("SUPABASE ORDER ERROR:", error);
 
-          status.textContent =
-            `Order NOT saved. Error: ${error.message} [${error.code || "Unknown"}]`;
-
-          return;
+          throw new Error(
+            `${error.message} [${error.code || "Unknown"}]`
+          );
         }
 
         const orderId = data.id;
 
-        // WhatsApp Message
-        const message =
-          `RR Graph Hub Order%0A` +
-          `Name: ${encodeURIComponent(order.customer_name)}%0A` +
-          `Phone: ${encodeURIComponent(order.phone)}%0A` +
-          `Service: ${encodeURIComponent(order.service)}%0A` +
-          `Budget: ${encodeURIComponent(order.budget || "Not specified")}%0A` +
-          `Details: ${encodeURIComponent(order.details)}%0A` +
-          `Order ID: ${encodeURIComponent(orderId)}`;
+        // Prepare WhatsApp message
+        const whatsappNumber =
+          cfg.WHATSAPP_NUMBER || "923197665563";
 
-        const url =
-          `https://wa.me/${cfg.WHATSAPP_NUMBER || "923197665563"}?text=${message}`;
+        const message = [
+          "RR Graph Hub Order",
+          "Name: " + order.customer_name,
+          "Phone: " + order.phone,
+          "Service: " + order.service,
+          "Budget: " + (order.budget || "Not specified"),
+          "Details: " + order.details,
+          "Order ID: " + orderId
+        ].join("\n");
 
-        status.textContent =
-          `Order saved successfully! Order ID: ${orderId}`;
+        const whatsappURL =
+          "https://wa.me/" +
+          whatsappNumber +
+          "?text=" +
+          encodeURIComponent(message);
 
-        // Open WhatsApp
-        window.open(url, "_blank", "noopener");
+        // Show success
+        if (status) {
+          status.textContent =
+            "Your order has been saved successfully! Order ID: " +
+            orderId;
+        }
 
-        // Reset Form
+        // Reset form
         formElement.reset();
 
-      } catch (error) {
-        console.error("Submission failed:", error);
+        // Open WhatsApp
+        window.location.href = whatsappURL;
 
-        status.textContent =
-          "Order failed: " + error.message;
+      } catch (error) {
+
+        console.error("ORDER SUBMISSION FAILED:", error);
+
+        if (status) {
+          status.textContent =
+            "Order failed: " + error.message;
+        }
 
       } finally {
-        // Enable Button Again
+
+        // Enable button again
         if (submitButton) {
           submitButton.disabled = false;
           submitButton.textContent =
             "Submit Order & Continue to WhatsApp";
         }
+
       }
     });
   }
+
 })();
 ```
