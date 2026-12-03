@@ -26,7 +26,90 @@
   function escapeHtml(s="") { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   loadPortfolio();
 
-  $("#orderForm").addEventListener("submit", async (e) => {
+  const orderForm = $("#orderForm");
+
+if (orderForm) {
+  orderForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const formElement = e.currentTarget;
+    const form = new FormData(formElement);
+    const status = $("#formStatus");
+    const submitButton = orderForm.querySelector('button[type="submit"]');
+
+    const order = {
+      customer_name: String(form.get("customer_name") || "").trim(),
+      phone: String(form.get("phone") || "").trim(),
+      service: String(form.get("service") || "").trim(),
+      budget: String(form.get("budget") || "").trim(),
+      details: String(form.get("details") || "").trim(),
+      status: "pending"
+    };
+
+    if (!order.customer_name || !order.phone || !order.service || !order.details) {
+      status.textContent = "Please complete all required fields.";
+      return;
+    }
+
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Submitting...";
+    }
+
+    status.textContent = "Saving your order...";
+
+    try {
+      let orderId = "Not synced";
+
+      if (db) {
+        const { data, error } = await db
+          .from("orders")
+          .insert(order)
+          .select("id")
+          .single();
+
+        if (error) {
+          console.error("Order Error:", error);
+
+          status.textContent =
+            `Order NOT saved. Error: ${error.message} [${error.code || "Unknown"}]`;
+
+          return;
+        }
+
+        orderId = data.id;
+        status.textContent = `Order saved successfully! Order ID: ${orderId}`;
+      } else {
+        status.textContent = "Database not connected. Please use WhatsApp.";
+      }
+
+      const message =
+        `RR Graph Hub Order%0A` +
+        `Name: ${encodeURIComponent(order.customer_name)}%0A` +
+        `Phone: ${encodeURIComponent(order.phone)}%0A` +
+        `Service: ${encodeURIComponent(order.service)}%0A` +
+        `Budget: ${encodeURIComponent(order.budget || "Not specified")}%0A` +
+        `Details: ${encodeURIComponent(order.details)}%0A` +
+        `Order ID: ${encodeURIComponent(orderId)}`;
+
+      const url = `https://wa.me/${cfg.WHATSAPP_NUMBER || "923197665563"}?text=${message}`;
+
+      window.open(url, "_blank", "noopener");
+
+      formElement.reset();
+
+    } catch (error) {
+      console.error("Submission failed:", error);
+      status.textContent = "Order failed: " + error.message;
+
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = "Submit Order & Continue to WhatsApp";
+      }
+    }
+  });
+}
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const order = {
